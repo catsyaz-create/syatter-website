@@ -28,13 +28,13 @@
     <form id="bookForm" class="enter" style="--d:5" novalidate>
       <div><p class="eyebrow">Booking request</p><h3>Tell us about your day</h3></div>
       <div class="grid-2">
-        <div class="field"><label for="f-name">Your name *</label><input id="f-name" name="name" required autocomplete="name"></div>
-        <div class="field"><label for="f-partner">Partner's name</label><input id="f-partner" name="partner"></div>
-        <div class="field"><label for="f-phone">WhatsApp number *</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="01X-XXX XXXX"></div>
-        <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email"></div>
+        <div class="field"><label for="f-name">Your name *</label><input id="f-name" name="name" required autocomplete="name" autocapitalize="words" enterkeyhint="next"></div>
+        <div class="field"><label for="f-partner">Partner's name</label><input id="f-partner" name="partner" autocapitalize="words" enterkeyhint="next"></div>
+        <div class="field"><label for="f-phone">WhatsApp number *</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01X-XXX XXXX" enterkeyhint="next"></div>
+        <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" autocapitalize="off" enterkeyhint="next"></div>
         <div class="field"><label for="f-date">Event date *</label><input id="f-date" name="date" type="date" required></div>
         <div class="field"><label for="f-package">Package</label><select id="f-package" name="package"><option value="">Not sure yet</option></select></div>
-        <div class="field span-2"><label for="f-venue">Venue / location</label><input id="f-venue" name="venue"></div>
+        <div class="field span-2"><label for="f-venue">Venue / location</label><input id="f-venue" name="venue" enterkeyhint="next"></div>
         <div class="field span-2"><label for="f-message">Anything else?</label><textarea id="f-message" name="message" placeholder="Event time, add-ons, ideas…"></textarea></div>
         <input class="hp" name="website" tabindex="-1" autocomplete="off">
       </div>

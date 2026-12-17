@@ -32,6 +32,16 @@
     addEventListener('pageshow', e => { if (e.persisted) document.body.classList.remove('leaving'); });
   }
 
+  // ---------- phone action bar ----------
+  const mbar = $('#mbar'), page = document.body.dataset.page;
+  let barTick = () => {};
+  if (mbar && page !== 'book' && page !== 'contact') {
+    mbar.hidden = false;
+    const foot = document.querySelector('footer');
+    barTick = () => mbar.classList.toggle('show', scrollY > 420 && foot.getBoundingClientRect().top > innerHeight - 20);
+  }
+  addEventListener('scroll', () => requestAnimationFrame(barTick), { passive: true });
+
   // ---------- reveal on scroll (staggered) ----------
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
@@ -56,6 +66,10 @@
     if ($('#waBtn')) $('#waBtn').href = `https://wa.me/${wa}`;
     if ($('#igBtn')) { $('#igBtn').href = `https://instagram.com/${ig}`; $('#igBtn').hidden = !ig; }
     if ($('#mailLink')) $('#mailLink').href = `mailto:${s.email}`;
+    const tel = (s.phone || '').replace(/[^\d+]/g, '');
+    if ($('#telLink') && tel) $('#telLink').href = `tel:${tel}`;
+    if ($('#igLink') && ig) $('#igLink').href = `https://instagram.com/${ig}`;
+    if ($('#mbarWa')) { $('#mbarWa').href = `https://wa.me/${wa}`; $('#mbarWa').hidden = !wa; }
     if ($('#f-package')) fillPackageSelect();
     if ($('#pkgCats')) setupPackages();
   });
@@ -138,6 +152,7 @@
         <div class="intro"><p class="eyebrow">${esc([p.location, when].filter(Boolean).join(' · '))}</p>
           <h2 style="margin-top:16px">${esc(p.title)}</h2><span class="rule"></span>${p.description ? `<p>${esc(p.description)}</p>` : ''}</div>
         <div class="photos">${p.images.map((src, i) => `<img src="${esc(src)}" data-i="${i}" loading="lazy" alt="" style="--i:${Math.min(i, 8)}">`).join('')}</div>
+        <div class="story-end center"><p class="eyebrow">Like this style?</p><h2>Is your date free?</h2><span class="rule"></span><a class="btn" href="/book">Check availability</a></div>
       </div>`;
     document.body.appendChild(v); document.body.style.overflow = 'hidden';
     if (!fromUrl) history.pushState({ p: p.id }, '', `/portfolio?p=${encodeURIComponent(p.id)}`);
@@ -157,16 +172,25 @@
   function lightbox(imgs, i) {
     const lb = document.createElement('div');
     lb.className = 'lightbox';
-    lb.innerHTML = `<img alt=""><button class="lb-close">Close</button><button class="lb-prev">Prev</button><button class="lb-next">Next</button>`;
+    lb.innerHTML = `<img alt=""><button class="lb-close" aria-label="Close photo">Close</button>` + (imgs.length > 1
+      ? `<button class="lb-prev" aria-label="Previous photo">Prev</button><span class="lb-count" aria-live="polite"></span><button class="lb-next" aria-label="Next photo">Next</button>` : '');
     const img = lb.querySelector('img');
-    const show = () => { img.classList.remove('shown'); img.onload = () => img.classList.add('shown'); img.src = imgs[i]; };
+    const show = () => { img.classList.remove('shown'); img.onload = () => img.classList.add('shown'); img.src = imgs[i]; const c = lb.querySelector('.lb-count'); if (c) c.textContent = `${i + 1} / ${imgs.length}`; };
     const go = d => { i = (i + d + imgs.length) % imgs.length; show(); };
     const close = () => { lb.classList.add('closing'); setTimeout(() => lb.remove(), 220); removeEventListener('keydown', key); };
     const key = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
     lb.querySelector('.lb-close').onclick = close;
-    lb.querySelector('.lb-prev').onclick = () => go(-1);
-    lb.querySelector('.lb-next').onclick = () => go(1);
+    if (imgs.length > 1) { lb.querySelector('.lb-prev').onclick = () => go(-1); lb.querySelector('.lb-next').onclick = () => go(1); }
     lb.onclick = e => { if (e.target === lb) close(); };
+    // swipe left/right for the next photo, swipe down to close
+    let sx = null, sy = 0;
+    lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    lb.addEventListener('touchend', e => {
+      if (sx === null) return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+      if (imgs.length > 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+      else if (dy > 90 && dy > Math.abs(dx)) close();
+    }, { passive: true });
     addEventListener('keydown', key); show(); document.body.appendChild(lb);
   }
 
@@ -215,8 +239,17 @@
     $('#calGrid').onclick = e => {
       const b = e.target.closest('.day'); if (!b || b.disabled) return;
       selected = b.dataset.d; dateInput.value = selected; renderCal(); showStatus();
-      if (innerWidth < 900) $('#bookForm').scrollIntoView({ behavior: 'smooth' });
     };
+    // phones: after picking a date, a bar offers "Continue" until the form is on screen
+    if (mbar) {
+      mbar.innerHTML = '<div class="mbar-info"><b id="mbDate"></b><small id="mbLeft"></small></div><button type="button" class="btn" id="mbGo">Continue</button>';
+      mbar.hidden = false;
+      $('#mbGo').onclick = () => { $('#bookForm').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => $('#f-name').focus({ preventScroll: true }), reduced ? 0 : 450); };
+      barTick = () => {
+        const ok = selected && !['full', 'blocked'].includes(avail[selected]);
+        mbar.classList.toggle('show', !!ok && $('#bookForm').getBoundingClientRect().top > innerHeight * .55);
+      };
+    }
     $('#prevM').onclick = () => { view.setMonth(view.getMonth() - 1); renderCal('prev'); };
     $('#nextM').onclick = () => { view.setMonth(view.getMonth() + 1); renderCal('next'); };
     dateInput.onchange = () => {
@@ -227,6 +260,12 @@
 
     function showStatus() {
       const box = $('#dateStatus'); const btn = $('#submitBtn');
+      if (mbar && selected) {
+        $('#mbDate').textContent = new Date(selected + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        const n = left[selected] ?? limit;
+        $('#mbLeft').textContent = avail[selected] === 'partial' ? `${n} of ${limit} slot${limit === 1 ? '' : 's'} left` : 'Available';
+      }
+      barTick();
       if (!selected) { box.hidden = true; btn.disabled = false; return; }
       const st = avail[selected]; box.hidden = false;
       const n = left[selected] ?? limit;
@@ -243,7 +282,7 @@
       e.preventDefault();
       const form = e.target; const msg = $('#formMsg'); const btn = $('#submitBtn');
       const data = Object.fromEntries(new FormData(form));
-      if (!data.name || !data.phone || !data.date) { msg.hidden = false; msg.className = 'notice err'; msg.textContent = 'Please fill in your name, WhatsApp number and event date.'; return; }
+      if (!data.name || !data.phone || !data.date) { msg.hidden = false; msg.className = 'notice err'; msg.textContent = 'Please fill in your name, WhatsApp number and event date.'; msg.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       btn.disabled = true; btn.textContent = 'Sending…';
       try {
         const r = await fetch('/api/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -256,6 +295,7 @@
             : 'Thank you. Your request has been received. We will reply on WhatsApp soon to confirm.';
           form.reset(); selected = ''; loadAvail();
         } else { msg.className = 'notice err'; msg.textContent = j.error || 'Something went wrong.'; loadAvail(); }
+        msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } catch { msg.hidden = false; msg.className = 'notice err'; msg.textContent = 'Network error, please try again.'; }
       btn.textContent = 'Send request'; btn.disabled = false;
     };
