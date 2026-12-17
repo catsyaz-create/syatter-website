@@ -1,0 +1,9 @@
+{
+  "name": "wedding-photography-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wedding photographer website with booking calendar, clash detection, admin panel and portfolio gallery.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

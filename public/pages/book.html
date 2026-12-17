@@ -1,0 +1,46 @@
+<header class="page-head center">
+  <div class="wrap">
+    <p class="eyebrow enter" style="--d:0">Availability</p>
+    <h1 class="enter" style="--d:1">Is your date free?</h1>
+    <span class="rule draw" style="--d:2"></span>
+    <p class="lead enter" style="--d:3">Dates already taken are crossed out, so you know before you ask.</p>
+  </div>
+</header>
+
+<section class="tight booking">
+  <div class="wrap cols">
+    <div class="enter" style="--d:4">
+      <div class="cal card">
+        <div class="cal-head">
+          <h3 id="calTitle"></h3>
+          <div class="cal-nav"><button id="prevM" aria-label="Previous month">‹</button><button id="nextM" aria-label="Next month">›</button></div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="legend">
+          <span><i></i>Available</span>
+          <span><i class="l-partial"></i>Few slots left</span>
+          <span><i class="l-booked"></i>Full</span>
+          <span><i class="l-sel"></i>Your date</span>
+        </div>
+      </div>
+    </div>
+
+    <form id="bookForm" class="enter" style="--d:5" novalidate>
+      <div><p class="eyebrow">Booking request</p><h3>Tell us about your day</h3></div>
+      <div class="grid-2">
+        <div class="field"><label for="f-name">Your name *</label><input id="f-name" name="name" required autocomplete="name"></div>
+        <div class="field"><label for="f-partner">Partner's name</label><input id="f-partner" name="partner"></div>
+        <div class="field"><label for="f-phone">WhatsApp number *</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="01X-XXX XXXX"></div>
+        <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email"></div>
+        <div class="field"><label for="f-date">Event date *</label><input id="f-date" name="date" type="date" required></div>
+        <div class="field"><label for="f-package">Package</label><select id="f-package" name="package"><option value="">Not sure yet</option></select></div>
+        <div class="field span-2"><label for="f-venue">Venue / location</label><input id="f-venue" name="venue"></div>
+        <div class="field span-2"><label for="f-message">Anything else?</label><textarea id="f-message" name="message" placeholder="Event time, add-ons, ideas…"></textarea></div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off">
+      </div>
+      <div id="dateStatus" class="notice" hidden></div>
+      <div><button class="btn" type="submit" id="submitBtn">Send request</button></div>
+      <div id="formMsg" class="notice" hidden></div>
+    </form>
+  </div>
+</section>
