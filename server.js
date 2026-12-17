@@ -11,6 +11,11 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+// Online hosting: NODE_ENV=production marks the login cookie HTTPS-only and turns off the
+// "first visitor sets the password" screen; ADMIN_PASSWORD then sets the first password.
+// TRUST_PROXY=1 reads the visitor's address from the host's proxy header.
+const PROD = process.env.NODE_ENV === 'production';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const MAX_BODY = 15 * 1024 * 1024; // 15 MB per request (one resized image)
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -84,6 +89,10 @@ const DEFAULT_DB = {
 };
 
 let db = load();
+if (!db.admin && process.env.ADMIN_PASSWORD) {
+  if (process.env.ADMIN_PASSWORD.length < 8) console.error('ADMIN_PASSWORD must be at least 8 characters; admin login stays off.');
+  else { db.admin = hashPw(process.env.ADMIN_PASSWORD); save(); console.log('Admin password set from ADMIN_PASSWORD.'); }
+}
 function load() {
   try {
     const d = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
@@ -134,10 +143,16 @@ function isAdmin(req) {
   if (!exp || exp < Date.now()) { if (t) sessions.delete(t); return false; }
   return true;
 }
+const SECURE = PROD ? '; Secure' : '';
 function startSession(res) {
   const t = crypto.randomBytes(32).toString('hex');
   sessions.set(t, Date.now() + SESSION_MS);
-  res.setHeader('Set-Cookie', `sid=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}`);
+  res.setHeader('Set-Cookie', `sid=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}${SECURE}`);
+}
+// The host's proxy appends the real visitor address last; earlier entries can be faked.
+function clientIp(req) {
+  const xff = TRUST_PROXY && req.headers['x-forwarded-for'];
+  return xff ? xff.split(',').pop().trim() : req.socket.remoteAddress;
 }
 const loginAttempts = new Map(); // ip -> {count, until}
 
@@ -351,6 +366,7 @@ async function api(req, res, url) {
 
   if (m === 'POST' && p === '/api/admin/setup') {
     if (db.admin) return send(res, 403, { error: 'Already set up.' });
+    if (PROD) return send(res, 403, { error: 'Set the ADMIN_PASSWORD setting on your host, then restart.' });
     const { password } = await readBody(req);
     if (typeof password !== 'string' || password.length < 8) return send(res, 400, { error: 'Use at least 8 characters.' });
     db.admin = hashPw(password); save(); startSession(res);
@@ -358,7 +374,7 @@ async function api(req, res, url) {
   }
 
   if (m === 'POST' && p === '/api/admin/login') {
-    const ip = req.socket.remoteAddress; const a = loginAttempts.get(ip) || { count: 0, until: 0 };
+    const ip = clientIp(req); const a = loginAttempts.get(ip) || { count: 0, until: 0 };
     if (a.until > Date.now()) return send(res, 429, { error: 'Too many attempts. Try again in a few minutes.' });
     const { password } = await readBody(req);
     if (typeof password === 'string' && checkPw(password)) { loginAttempts.delete(ip); startSession(res); return send(res, 200, { ok: true }); }
@@ -368,7 +384,7 @@ async function api(req, res, url) {
 
   if (m === 'POST' && p === '/api/admin/logout') {
     sessions.delete(cookies(req).sid);
-    res.setHeader('Set-Cookie', 'sid=; HttpOnly; Path=/; Max-Age=0');
+    res.setHeader('Set-Cookie', `sid=; HttpOnly; Path=/; Max-Age=0${SECURE}`);
     return send(res, 200, { ok: true });
   }
 

@@ -1,0 +1,27 @@
+# Render setup for the SYATTER website (https://render.com).
+# In Render: New → Blueprint → pick this GitHub repo. Render reads this file.
+services:
+  - type: web
+    name: syatter-website
+    runtime: node
+    # A persistent disk needs a paid instance; the free one forgets bookings on every restart.
+    plan: starter
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATA_DIR
+        value: /var/data
+      # Render asks you for this when you create the service. At least 8 characters.
+      # It only sets the first password; after that, change it in Admin → Settings.
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: syatter-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -44,10 +44,21 @@ Open http://localhost:3000. For the admin panel, open http://localhost:3000/admi
 
 All data lives in `data/`: `db.json` and `uploads/`. **Back up this folder.**
 
-## Put it online
+## Put it online (Render)
 
-Any host that runs Node works, for example Render, Railway, Fly.io or a small VPS.
-- Start command: `node server.js`. The port comes from `PORT`.
-- Use a **persistent disk** for the `data/` folder, or set `DATA_DIR` to a mounted volume. Otherwise bookings and photos are lost when the server redeploys.
-- Visit `/admin` right after deploying to set your password.
-- Use HTTPS (most hosts give it to you).
+The site needs a Node server (for bookings, the calendar and the admin), so it can't run on GitHub Pages. `render.yaml` sets it up on [Render](https://render.com):
+
+1. Sign up at render.com with your GitHub account.
+2. **New → Blueprint**, pick the `syatter-website` repo, and confirm.
+3. When asked for **ADMIN_PASSWORD**, type the admin password you want (at least 8 characters).
+4. Wait for the deploy to finish, open the `…onrender.com` address, and log in at `/admin`.
+
+What the file sets up:
+- A paid "Starter" instance with a 1 GB **persistent disk** at `/var/data`, which holds your bookings, settings and photos. Without the disk, everything would be lost on each redeploy.
+- **Automatic updates:** every `git push` to `main` redeploys the site. Your data on the disk is kept.
+- `NODE_ENV=production`: the login cookie is HTTPS-only, and the "set your password" screen is off, so a stranger can't claim the admin.
+- `TRUST_PROXY=1`: wrong-password lockouts apply per visitor, not to everyone at once.
+
+ADMIN_PASSWORD only sets the **first** password. After that, change it in Admin → Settings. Your own domain (e.g. syatter.com) can be added in Render → Settings → Custom Domains.
+
+To run it on another Node host: start command `node server.js`, `PORT` from the host, and `DATA_DIR` on a persistent volume, plus the same three settings.
